@@ -1,0 +1,182 @@
+import type { Project, Task, WorkspaceData } from '../types';
+import { addDaysToDateString } from '../utils/dates';
+
+export const WORKSPACE_SCHEMA_VERSION = 1;
+
+function hoursAgoIso(hours: number, now: Date): string {
+  return new Date(now.getTime() - hours * 3_600_000).toISOString();
+}
+
+export function createSeedData(referenceDate: Date = new Date()): WorkspaceData {
+  const projects: Project[] = [
+    {
+      id: 'proj-web-refresh',
+      name: 'Marketing Website Refresh',
+      description: 'Redesign the public product pages, simplify navigation, and improve page load speed.',
+      color: '#2563EB',
+      createdAt: addDaysToDateString(-28, referenceDate),
+    },
+    {
+      id: 'proj-mobile-onboarding',
+      name: 'Mobile Onboarding Flow',
+      description: 'Streamline first-time user setup with clearer progress steps and checklist guidance.',
+      color: '#0D9488',
+      createdAt: addDaysToDateString(-19, referenceDate),
+    },
+    {
+      id: 'proj-q1-analytics',
+      name: 'Reporting & Analytics v2',
+      description: 'Deliver weekly export summaries, retention breakdowns, and scheduled PDF digests.',
+      color: '#7C3AED',
+      createdAt: addDaysToDateString(-12, referenceDate),
+    },
+    {
+      id: 'proj-infra-audit',
+      name: 'API Reliability Audit',
+      description: 'Review rate limiting, error handling consistency, and webhook retry policies.',
+      color: '#334155',
+      createdAt: addDaysToDateString(-6, referenceDate),
+    },
+  ];
+
+  const tasks: Task[] = [
+    {
+      id: 'task-1',
+      title: 'Finalize homepage hero copy and value propositions',
+      description: 'Review messaging options with product marketing and confirm final copy for desktop and mobile.',
+      projectId: 'proj-web-refresh',
+      priority: 'high',
+      status: 'completed',
+      dueDate: addDaysToDateString(-4, referenceDate),
+      createdAt: hoursAgoIso(120, referenceDate),
+      updatedAt: hoursAgoIso(2, referenceDate),
+    },
+    {
+      id: 'task-2',
+      title: 'Audit image compression and lazy-loading rules',
+      description: 'Compress oversized hero banners and confirm responsive srcset sizes across key breakpoints.',
+      projectId: 'proj-web-refresh',
+      priority: 'medium',
+      status: 'completed',
+      dueDate: addDaysToDateString(-1, referenceDate),
+      createdAt: hoursAgoIso(96, referenceDate),
+      updatedAt: hoursAgoIso(5, referenceDate),
+    },
+    {
+      id: 'task-3',
+      title: 'Fix mobile navigation focus trap on Safari',
+      description: 'Ensure keyboard users stay within the slide-over menu and Escape closes it reliably.',
+      projectId: 'proj-web-refresh',
+      priority: 'high',
+      status: 'todo',
+      dueDate: addDaysToDateString(-2, referenceDate),
+      createdAt: hoursAgoIso(84, referenceDate),
+      updatedAt: hoursAgoIso(18, referenceDate),
+    },
+    {
+      id: 'task-4',
+      title: 'Design welcome step illustration and empty state',
+      description: 'Keep the illustration clean and lightweight with accessible contrast in light mode.',
+      projectId: 'proj-mobile-onboarding',
+      priority: 'low',
+      status: 'completed',
+      dueDate: addDaysToDateString(-5, referenceDate),
+      createdAt: hoursAgoIso(160, referenceDate),
+      updatedAt: hoursAgoIso(36, referenceDate),
+    },
+    {
+      id: 'task-5',
+      title: 'Wire interactive checklist progress bar',
+      description: 'Persist completed onboarding milestones locally and update step indicators immediately.',
+      projectId: 'proj-mobile-onboarding',
+      priority: 'high',
+      status: 'in_progress',
+      dueDate: addDaysToDateString(1, referenceDate),
+      createdAt: hoursAgoIso(72, referenceDate),
+      updatedAt: hoursAgoIso(1, referenceDate),
+    },
+    {
+      id: 'task-6',
+      title: 'Draft push notification permission prompt timing',
+      description: 'Trigger the prompt only after a user creates their first workspace item.',
+      projectId: 'proj-mobile-onboarding',
+      priority: 'medium',
+      status: 'todo',
+      dueDate: addDaysToDateString(5, referenceDate),
+      createdAt: hoursAgoIso(60, referenceDate),
+      updatedAt: hoursAgoIso(28, referenceDate),
+    },
+    {
+      id: 'task-7',
+      title: 'Build CSV export formatter for weekly metrics',
+      description: 'Escape special characters properly and include ISO date column headers.',
+      projectId: 'proj-q1-analytics',
+      priority: 'high',
+      status: 'completed',
+      dueDate: addDaysToDateString(-1, referenceDate),
+      createdAt: hoursAgoIso(110, referenceDate),
+      updatedAt: hoursAgoIso(9, referenceDate),
+    },
+    {
+      id: 'task-8',
+      title: 'Validate cohort timezone grouping edge cases',
+      description: 'Double-check daylight savings transitions when bucketing weekly active users.',
+      projectId: 'proj-q1-analytics',
+      priority: 'high',
+      status: 'todo',
+      dueDate: addDaysToDateString(-3, referenceDate),
+      createdAt: hoursAgoIso(90, referenceDate),
+      updatedAt: hoursAgoIso(12, referenceDate),
+    },
+    {
+      id: 'task-9',
+      title: 'Add empty chart state for new accounts',
+      description: 'Display a clear explanation and quick guide when no analytics events have been recorded yet.',
+      projectId: 'proj-q1-analytics',
+      priority: 'low',
+      status: 'completed',
+      dueDate: addDaysToDateString(-2, referenceDate),
+      createdAt: hoursAgoIso(48, referenceDate),
+      updatedAt: hoursAgoIso(7, referenceDate),
+    },
+    {
+      id: 'task-10',
+      title: 'Document exponential backoff policy for webhooks',
+      description: 'Publish clear retry intervals and timeout thresholds for integration partners.',
+      projectId: 'proj-q1-analytics',
+      priority: 'medium',
+      status: 'in_progress',
+      dueDate: addDaysToDateString(3, referenceDate),
+      createdAt: hoursAgoIso(70, referenceDate),
+      updatedAt: hoursAgoIso(22, referenceDate),
+    },
+    {
+      id: 'task-11',
+      title: 'Standardize 429 rate limit error response payload',
+      description: 'Ensure Retry-After headers match the JSON error body across all public endpoints.',
+      projectId: 'proj-infra-audit',
+      priority: 'medium',
+      status: 'todo',
+      dueDate: addDaysToDateString(6, referenceDate),
+      createdAt: hoursAgoIso(40, referenceDate),
+      updatedAt: hoursAgoIso(16, referenceDate),
+    },
+    {
+      id: 'task-12',
+      title: 'Verify automated backup restore drill checklist',
+      description: 'Run through the recovery playbook on staging and record total restoration time.',
+      projectId: 'proj-infra-audit',
+      priority: 'low',
+      status: 'todo',
+      dueDate: addDaysToDateString(10, referenceDate),
+      createdAt: hoursAgoIso(24, referenceDate),
+      updatedAt: hoursAgoIso(24, referenceDate),
+    },
+  ];
+
+  return {
+    version: WORKSPACE_SCHEMA_VERSION,
+    projects,
+    tasks,
+  };
+}
