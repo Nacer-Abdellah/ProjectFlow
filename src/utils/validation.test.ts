@@ -8,6 +8,14 @@ test('validateProjectForm catches empty names, long descriptions, and invalid he
   assert.equal(empty.isValid, false);
   assert.ok(empty.errors.name);
 
+  const tooLongDesc = validateProjectForm({
+    name: 'Website',
+    description: 'a'.repeat(241),
+    color: '#2563EB',
+  });
+  assert.equal(tooLongDesc.isValid, false);
+  assert.ok(tooLongDesc.errors.description);
+
   const badColor = validateProjectForm({ name: 'Website', description: 'Refresh', color: 'blue' });
   assert.equal(badColor.isValid, false);
   assert.ok(badColor.errors.color);
@@ -55,7 +63,7 @@ test('validateTaskForm catches missing fields, invalid projects, and invalid dat
   assert.deepEqual(valid.errors, {});
 });
 
-test('parseWorkspacePayload filters malformed records and rejects corrupted JSON', () => {
+test('parseWorkspacePayload filters malformed records, strips extra fields, and rejects corrupted JSON', () => {
   assert.equal(parseWorkspacePayload('{bad json'), null);
   assert.equal(parseWorkspacePayload('{"projects": "nope"}'), null);
 
@@ -68,6 +76,7 @@ test('parseWorkspacePayload filters malformed records and rejects corrupted JSON
         description: 'Desc',
         color: '#2563EB',
         createdAt: '2026-12-01',
+        extraLegacyField: 'ignored',
       },
       { id: '', name: 'Broken', description: '', color: '#000000', createdAt: '2026-12-01' },
     ],
@@ -82,6 +91,7 @@ test('parseWorkspacePayload filters malformed records and rejects corrupted JSON
         dueDate: '2026-12-30',
         createdAt: '2026-12-01T10:00:00.000Z',
         updatedAt: '2026-12-02T10:00:00.000Z',
+        assigneeId: 'legacy-user',
       },
       {
         id: 't2',
@@ -111,6 +121,8 @@ test('parseWorkspacePayload filters malformed records and rejects corrupted JSON
   const parsed = parseWorkspacePayload(payload);
   assert.ok(parsed);
   assert.equal(parsed.projects.length, 1);
+  assert.equal('extraLegacyField' in parsed.projects[0], false);
   assert.equal(parsed.tasks.length, 1);
   assert.equal(parsed.tasks[0].id, 't1');
+  assert.equal('assigneeId' in parsed.tasks[0], false);
 });

@@ -11,7 +11,7 @@ export interface Project {
   name: string;
   description: string;
   color: string;
-  createdAt: string;
+  createdAt: string; // YYYY-MM-DD
 }
 
 export interface Task {

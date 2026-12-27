@@ -53,7 +53,7 @@ function isTaskRecord(value: unknown): value is Task {
 
 /**
  * Safely validates and parses raw JSON text into a WorkspaceData object.
- * Returns null if the payload is malformed or incompatible.
+ * Strips unknown legacy metadata cleanly and returns null if malformed.
  */
 export function parseWorkspacePayload(raw: string | null): WorkspaceData | null {
   if (!raw) return null;
@@ -67,11 +67,28 @@ export function parseWorkspacePayload(raw: string | null): WorkspaceData | null 
       return null;
     }
 
-    const projects = record.projects.filter(isProjectRecord);
+    const projects: Project[] = record.projects.filter(isProjectRecord).map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      color: p.color,
+      createdAt: p.createdAt,
+    }));
+
     const validProjectIds = new Set(projects.map((p) => p.id));
-    const tasks = record.tasks.filter(
-      (task): task is Task => isTaskRecord(task) && validProjectIds.has(task.projectId)
-    );
+    const tasks: Task[] = record.tasks
+      .filter((task): task is Task => isTaskRecord(task) && validProjectIds.has(task.projectId))
+      .map((t) => ({
+        id: t.id,
+        title: t.title,
+        description: t.description,
+        projectId: t.projectId,
+        priority: t.priority,
+        status: t.status,
+        dueDate: t.dueDate,
+        createdAt: t.createdAt,
+        updatedAt: t.updatedAt,
+      }));
 
     return {
       version: WORKSPACE_SCHEMA_VERSION,
@@ -83,9 +100,21 @@ export function parseWorkspacePayload(raw: string | null): WorkspaceData | null 
   }
 }
 
-export function loadWorkspaceData(): WorkspaceData {
+export interface LoadWorkspaceResult {
+  data: WorkspaceData;
+  corrupted: boolean;
+}
+
+/**
+ * Loads persisted workspace data from localStorage.
+ * - First launch (no key present): seeds and saves sample data.
+ * - Existing valid data: returns preserved data without deleting anything.
+ * - Corrupted JSON: returns sample data in memory WITHOUT overwriting localStorage
+ *   so existing raw browser data is never silently deleted.
+ */
+export function loadWorkspaceState(): LoadWorkspaceResult {
   if (typeof window === 'undefined' || !window.localStorage) {
-    return createSeedData();
+    return { data: createSeedData(), corrupted: false };
   }
 
   try {
@@ -93,19 +122,17 @@ export function loadWorkspaceData(): WorkspaceData {
     if (raw === null) {
       const seed = createSeedData();
       saveWorkspaceData(seed);
-      return seed;
+      return { data: seed, corrupted: false };
     }
 
     const parsed = parseWorkspacePayload(raw);
     if (!parsed) {
-      const seed = createSeedData();
-      saveWorkspaceData(seed);
-      return seed;
+      return { data: createSeedData(), corrupted: true };
     }
 
-    return parsed;
+    return { data: parsed, corrupted: false };
   } catch {
-    return createSeedData();
+    return { data: createSeedData(), corrupted: false };
   }
 }
 

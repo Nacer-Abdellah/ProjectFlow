@@ -37,6 +37,15 @@ type PendingConfirmation =
   | null;
 
 export default function App() {
+  const { toasts, showToast, dismissToast } = useToasts();
+
+  const handleStorageError = useCallback(
+    (message: string) => {
+      showToast(message, 'error');
+    },
+    [showToast]
+  );
+
   const {
     projects,
     tasks,
@@ -52,9 +61,7 @@ export default function App() {
     moveTaskStatus,
     deleteTask,
     restoreSampleData,
-  } = useWorkspace();
-
-  const { toasts, showToast, dismissToast } = useToasts();
+  } = useWorkspace({ onStorageError: handleStorageError });
 
   const [activeView, setActiveView] = useState<NavView>('dashboard');
   const [taskViewMode, setTaskViewMode] = useState<TaskViewMode>('list');

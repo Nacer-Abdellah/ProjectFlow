@@ -20,7 +20,17 @@ export function useToasts() {
   const showToast = useCallback(
     (message: string, type: ToastType = 'success') => {
       const id = generateId('toast');
-      setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+      setToasts((prev) => {
+        const overflow = prev.length >= 4 ? prev.slice(0, prev.length - 3) : [];
+        for (const oldToast of overflow) {
+          const oldTimer = timersRef.current.get(oldToast.id);
+          if (oldTimer) {
+            clearTimeout(oldTimer);
+            timersRef.current.delete(oldToast.id);
+          }
+        }
+        return [...prev.slice(-3), { id, message, type }];
+      });
 
       const timer = setTimeout(() => {
         timersRef.current.delete(id);

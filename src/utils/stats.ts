@@ -172,24 +172,6 @@ export function groupTasksByStatus(tasks: Task[]): Record<TaskStatus, Task[]> {
   };
 }
 
-export function getNextStatuses(current: TaskStatus): Array<{ status: TaskStatus; label: string }> {
-  const map: Record<TaskStatus, Array<{ status: TaskStatus; label: string }>> = {
-    todo: [
-      { status: 'in_progress', label: 'In Progress' },
-      { status: 'completed', label: 'Completed' },
-    ],
-    in_progress: [
-      { status: 'todo', label: 'To Do' },
-      { status: 'completed', label: 'Completed' },
-    ],
-    completed: [
-      { status: 'todo', label: 'To Do' },
-      { status: 'in_progress', label: 'In Progress' },
-    ],
-  };
-  return map[current];
-}
-
 export function getStatusLabel(status: TaskStatus): string {
   switch (status) {
     case 'todo':

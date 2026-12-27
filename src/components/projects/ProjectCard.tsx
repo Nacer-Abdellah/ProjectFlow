@@ -9,7 +9,12 @@ interface ProjectCardProps {
   onViewTasks: () => void;
 }
 
-export function ProjectCard({ progress, onEdit, onDelete, onViewTasks }: ProjectCardProps) {
+export function ProjectCard({
+  progress,
+  onEdit,
+  onDelete,
+  onViewTasks,
+}: ProjectCardProps) {
   const { project, totalTasks, completedTasks, overdueTasks, completionRate } = progress;
 
   return (

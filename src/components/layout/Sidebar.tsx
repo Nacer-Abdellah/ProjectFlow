@@ -148,7 +148,7 @@ export function Sidebar({
           <span>Restore sample data</span>
         </button>
         <p className="mt-2 px-3 text-xs text-slate-400">
-          Saved locally in your browser
+          Saved locally in browser
         </p>
       </div>
     </div>

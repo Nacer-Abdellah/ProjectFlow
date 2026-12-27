@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react';
+import { useMemo, useState, type DragEvent } from 'react';
 import { Pencil, Trash2, Plus, ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   TASK_STATUS_OPTIONS,
@@ -43,7 +43,7 @@ export function KanbanBoard({
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [activeDropColumn, setActiveDropColumn] = useState<TaskStatus | null>(null);
 
-  const grouped = groupTasksByStatus(tasks);
+  const grouped = useMemo(() => groupTasksByStatus(tasks), [tasks]);
 
   const handleDragStart = (event: DragEvent<HTMLElement>, taskId: string) => {
     setDraggedTaskId(taskId);

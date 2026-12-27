@@ -1,52 +1,90 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type {
-  Project,
-  ProjectFormValues,
-  Task,
-  TaskFormValues,
-  TaskStatus,
-  WorkspaceData,
-} from '../types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Project, ProjectFormValues, Task, TaskFormValues, TaskStatus } from '../types';
+import { WORKSPACE_SCHEMA_VERSION } from '../data/seedData';
 import { getTodayDateString } from '../utils/dates';
-import { computeDashboardMetrics, computeProjectProgress, sortTasksByUpdated } from '../utils/stats';
+import {
+  computeDashboardMetrics,
+  computeProjectProgress,
+  sortTasksByUpdated,
+} from '../utils/stats';
 import {
   generateId,
-  loadWorkspaceData,
+  loadWorkspaceState,
   resetWorkspaceToSeed,
   saveWorkspaceData,
 } from '../utils/storage';
 
-export function useWorkspace() {
-  const [workspace, setWorkspace] = useState<WorkspaceData>(() => loadWorkspaceData());
+interface UseWorkspaceOptions {
+  onStorageError?: (message: string) => void;
+}
+
+export function useWorkspace(options: UseWorkspaceOptions = {}) {
+  const [initialState] = useState(() => loadWorkspaceState());
+  const [projects, setProjects] = useState<Project[]>(initialState.data.projects);
+  const [tasks, setTasks] = useState<Task[]>(initialState.data.tasks);
+  const isFirstRender = useRef(true);
+  const shouldSkipCorruptedOverwrite = useRef(initialState.corrupted);
+  const onStorageErrorRef = useRef(options.onStorageError);
+  const notifiedSaveErrorRef = useRef(false);
 
   useEffect(() => {
-    saveWorkspaceData(workspace);
-  }, [workspace]);
+    onStorageErrorRef.current = options.onStorageError;
+  }, [options.onStorageError]);
+
+  useEffect(() => {
+    if (initialState.corrupted) {
+      onStorageErrorRef.current?.(
+        'Saved browser data could not be read. Showing sample data temporarily without overwriting your stored entry.'
+      );
+    }
+  }, [initialState.corrupted]);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (shouldSkipCorruptedOverwrite.current) {
+      return;
+    }
+
+    const saved = saveWorkspaceData({
+      version: WORKSPACE_SCHEMA_VERSION,
+      projects,
+      tasks,
+    });
+    if (!saved && !notifiedSaveErrorRef.current) {
+      notifiedSaveErrorRef.current = true;
+      onStorageErrorRef.current?.(
+        'Changes could not be saved to browser storage. Check storage space or privacy settings.'
+      );
+    } else if (saved) {
+      notifiedSaveErrorRef.current = false;
+    }
+  }, [projects, tasks]);
 
   const projectMap = useMemo(() => {
     const map = new Map<string, Project>();
-    for (const project of workspace.projects) {
+    for (const project of projects) {
       map.set(project.id, project);
     }
     return map;
-  }, [workspace.projects]);
+  }, [projects]);
 
   const metrics = useMemo(
-    () => computeDashboardMetrics(workspace.projects, workspace.tasks),
-    [workspace.projects, workspace.tasks]
+    () => computeDashboardMetrics(projects, tasks),
+    [projects, tasks]
   );
 
   const projectProgress = useMemo(
-    () => computeProjectProgress(workspace.projects, workspace.tasks),
-    [workspace.projects, workspace.tasks]
+    () => computeProjectProgress(projects, tasks),
+    [projects, tasks]
   );
 
-  const recentTasks = useMemo(
-    () => sortTasksByUpdated(workspace.tasks, 6),
-    [workspace.tasks]
-  );
+  const recentTasks = useMemo(() => sortTasksByUpdated(tasks, 6), [tasks]);
 
   const createProject = useCallback((values: ProjectFormValues): Project => {
+    shouldSkipCorruptedOverwrite.current = false;
     const newProject: Project = {
       id: generateId('proj'),
       name: values.name.trim(),
@@ -54,19 +92,14 @@ export function useWorkspace() {
       color: values.color.trim(),
       createdAt: getTodayDateString(),
     };
-
-    setWorkspace((prev) => ({
-      ...prev,
-      projects: [newProject, ...prev.projects],
-    }));
-
+    setProjects((prev) => [newProject, ...prev]);
     return newProject;
   }, []);
 
   const updateProject = useCallback((projectId: string, values: ProjectFormValues) => {
-    setWorkspace((prev) => ({
-      ...prev,
-      projects: prev.projects.map((project) =>
+    shouldSkipCorruptedOverwrite.current = false;
+    setProjects((prev) =>
+      prev.map((project) =>
         project.id === projectId
           ? {
               ...project,
@@ -75,24 +108,18 @@ export function useWorkspace() {
               color: values.color.trim(),
             }
           : project
-      ),
-    }));
+      )
+    );
   }, []);
 
-  const deleteProject = useCallback((projectId: string): number => {
-    let removedTasksCount = 0;
-    setWorkspace((prev) => {
-      removedTasksCount = prev.tasks.filter((task) => task.projectId === projectId).length;
-      return {
-        ...prev,
-        projects: prev.projects.filter((project) => project.id !== projectId),
-        tasks: prev.tasks.filter((task) => task.projectId !== projectId),
-      };
-    });
-    return removedTasksCount;
+  const deleteProject = useCallback((projectId: string) => {
+    shouldSkipCorruptedOverwrite.current = false;
+    setProjects((prev) => prev.filter((project) => project.id !== projectId));
+    setTasks((prev) => prev.filter((task) => task.projectId !== projectId));
   }, []);
 
   const createTask = useCallback((values: TaskFormValues): Task => {
+    shouldSkipCorruptedOverwrite.current = false;
     const nowIso = new Date().toISOString();
     const newTask: Task = {
       id: generateId('task'),
@@ -105,20 +132,15 @@ export function useWorkspace() {
       createdAt: nowIso,
       updatedAt: nowIso,
     };
-
-    setWorkspace((prev) => ({
-      ...prev,
-      tasks: [newTask, ...prev.tasks],
-    }));
-
+    setTasks((prev) => [newTask, ...prev]);
     return newTask;
   }, []);
 
   const updateTask = useCallback((taskId: string, values: TaskFormValues) => {
+    shouldSkipCorruptedOverwrite.current = false;
     const nowIso = new Date().toISOString();
-    setWorkspace((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((task) =>
+    setTasks((prev) =>
+      prev.map((task) =>
         task.id === taskId
           ? {
               ...task,
@@ -131,41 +153,37 @@ export function useWorkspace() {
               updatedAt: nowIso,
             }
           : task
-      ),
-    }));
+      )
+    );
   }, []);
 
   const moveTaskStatus = useCallback((taskId: string, nextStatus: TaskStatus) => {
+    shouldSkipCorruptedOverwrite.current = false;
     const nowIso = new Date().toISOString();
-    setWorkspace((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((task) =>
+    setTasks((prev) =>
+      prev.map((task) =>
         task.id === taskId && task.status !== nextStatus
-          ? {
-              ...task,
-              status: nextStatus,
-              updatedAt: nowIso,
-            }
+          ? { ...task, status: nextStatus, updatedAt: nowIso }
           : task
-      ),
-    }));
+      )
+    );
   }, []);
 
   const deleteTask = useCallback((taskId: string) => {
-    setWorkspace((prev) => ({
-      ...prev,
-      tasks: prev.tasks.filter((task) => task.id !== taskId),
-    }));
+    shouldSkipCorruptedOverwrite.current = false;
+    setTasks((prev) => prev.filter((task) => task.id !== taskId));
   }, []);
 
   const restoreSampleData = useCallback(() => {
+    shouldSkipCorruptedOverwrite.current = false;
     const seeded = resetWorkspaceToSeed();
-    setWorkspace(seeded);
+    setProjects(seeded.projects);
+    setTasks(seeded.tasks);
   }, []);
 
   return {
-    projects: workspace.projects,
-    tasks: workspace.tasks,
+    projects,
+    tasks,
     projectMap,
     metrics,
     projectProgress,
